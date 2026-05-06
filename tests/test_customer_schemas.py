@@ -91,6 +91,20 @@ def test_day_master_geng_passes():
     assert obj.bazi.day_master_stem == "庚"
 
 
+def test_day_master_gengabc_fails():
+    data = valid_input()
+    data["bazi"]["day_master"] = "庚abc"
+    with pytest.raises(ValidationError):
+        CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+
+
+def test_day_master_gengshuihuo_fails():
+    data = valid_input()
+    data["bazi"]["day_master"] = "庚水火"
+    with pytest.raises(ValidationError):
+        CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+
+
 def test_llm_output_empty_evidence_fails():
     payload = valid_reading_payload()
     payload["career"]["evidence"] = []

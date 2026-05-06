@@ -1,5 +1,5 @@
 """Customer Four Pillars mode package."""
 
-from .schemas import CustomerInput, CustomerReading, CustomerOutputEnvelope
+from .schemas import CustomerInput, CustomerReading
 
-__all__ = ["CustomerInput", "CustomerReading", "CustomerOutputEnvelope"]
+__all__ = ["CustomerInput", "CustomerReading"]

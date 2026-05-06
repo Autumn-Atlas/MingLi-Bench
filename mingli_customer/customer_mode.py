@@ -9,15 +9,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from mingli_bench.models.factory import ModelFactory
-from mingli_bench.utils import get_logger, load_config
-
 from .aggregate import aggregate_readings
 from .json_utils import parse_customer_reading
 from .prompt import OUTPUT_SCHEMA_EXAMPLE, build_customer_prompt, build_repair_prompt
-from .schemas import CustomerInput, CustomerOutputEnvelope
-
-logger = get_logger(__name__)
+from .schemas import CustomerFailureEnvelope, CustomerInput, CustomerSuccessEnvelope
 
 
 def parse_args() -> argparse.Namespace:
@@ -78,6 +73,11 @@ def _call_and_parse(model_client: Any, prompt: str) -> tuple[Optional[Any], str,
 
 def main() -> int:
     args = parse_args()
+    # Lazy-import model plumbing so --help is less fragile if runtime deps are missing.
+    from mingli_bench.models.factory import ModelFactory
+    from mingli_bench.utils import get_logger, load_config
+
+    logger = get_logger(__name__)
 
     input_path = Path(args.input)
     if not input_path.exists():
@@ -129,7 +129,7 @@ def main() -> int:
         message = "No valid model output after parse+repair attempts."
         print(message, file=sys.stderr)
         if args.output:
-            envelope = {
+            envelope_payload = {
                 "meta": {
                     "model": args.model,
                     "platform": args.platform,
@@ -141,6 +141,14 @@ def main() -> int:
                 "result": None,
                 "parse_errors": parse_errors,
             }
+            if args.include_raw:
+                envelope_payload["raw_runs"] = raw_runs
+            if hasattr(CustomerFailureEnvelope, "model_validate"):
+                envelope_model = CustomerFailureEnvelope.model_validate(envelope_payload)
+                envelope = envelope_model.model_dump(exclude_none=True)
+            else:
+                envelope_model = CustomerFailureEnvelope.parse_obj(envelope_payload)
+                envelope = envelope_model.dict(exclude_none=True)
             Path(args.output).parent.mkdir(parents=True, exist_ok=True)
             Path(args.output).write_text(json.dumps(envelope, ensure_ascii=False, indent=2), encoding="utf-8")
         return 2
@@ -163,11 +171,11 @@ def main() -> int:
         envelope_payload["raw_runs"] = raw_runs
 
     try:
-        if hasattr(CustomerOutputEnvelope, "model_validate"):
-            envelope_model = CustomerOutputEnvelope.model_validate(envelope_payload)
+        if hasattr(CustomerSuccessEnvelope, "model_validate"):
+            envelope_model = CustomerSuccessEnvelope.model_validate(envelope_payload)
             final_payload = envelope_model.model_dump(exclude_none=True)
         else:
-            envelope_model = CustomerOutputEnvelope.parse_obj(envelope_payload)
+            envelope_model = CustomerSuccessEnvelope.parse_obj(envelope_payload)
             final_payload = envelope_model.dict(exclude_none=True)
     except Exception as err:
         print(f"Output envelope validation failed: {err}", file=sys.stderr)

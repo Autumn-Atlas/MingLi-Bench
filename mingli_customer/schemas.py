@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
@@ -16,6 +15,7 @@ except ImportError:  # pydantic v1 fallback
 
 HEAVENLY_STEMS = {"甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"}
 EARTHLY_BRANCHES = {"子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"}
+FIVE_ELEMENTS = {"木", "火", "土", "金", "水"}
 BANNED_HEALTH_PHRASES = ["必定患", "一定会得", "癌症", "死亡", "绝对", "肯定"]
 
 
@@ -88,7 +88,7 @@ class BaziInput(BaseModel):
         def validate_day_master(cls, value: str) -> str:
             if len(value) == 1 and value in HEAVENLY_STEMS:
                 return value
-            if len(value) >= 2 and value[0] in HEAVENLY_STEMS:
+            if len(value) == 2 and value[0] in HEAVENLY_STEMS and value[1] in FIVE_ELEMENTS:
                 return value
             raise ValueError("day_master must be a valid Heavenly Stem or stem+element style (e.g., 庚金)")
 
@@ -109,7 +109,7 @@ class BaziInput(BaseModel):
         def validate_day_master(cls, value: str) -> str:
             if len(value) == 1 and value in HEAVENLY_STEMS:
                 return value
-            if len(value) >= 2 and value[0] in HEAVENLY_STEMS:
+            if len(value) == 2 and value[0] in HEAVENLY_STEMS and value[1] in FIVE_ELEMENTS:
                 return value
             raise ValueError("day_master must be a valid Heavenly Stem or stem+element style (e.g., 庚金)")
 
@@ -246,9 +246,17 @@ class CustomerReading(BaseModel):
             return value
 
 
-class CustomerOutputEnvelope(BaseModel):
+class CustomerSuccessEnvelope(BaseModel):
     meta: Dict[str, Any]
     input_summary: Dict[str, Any]
     result: CustomerReading
     raw_runs: Optional[List[str]] = None
     parse_errors: Optional[List[str]] = None
+
+
+class CustomerFailureEnvelope(BaseModel):
+    meta: Dict[str, Any]
+    input_summary: Dict[str, Any]
+    result: None = None
+    parse_errors: List[str]
+    raw_runs: Optional[List[str]] = None
