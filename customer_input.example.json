@@ -27,7 +27,43 @@
       }
     },
     "day_master": "庚金",
-    "notes": "四柱已由外部排盘工具预先计算。本阶段不重新排盘。"
+    "luck_cycles": [
+      {
+        "index": 1,
+        "pillar": {"stem": "丁", "branch": "巳"},
+        "age_start": 4,
+        "age_end": 13,
+        "year_start": 1997,
+        "year_end": 2006,
+        "notes": "外部排盘工具提供"
+      },
+      {
+        "index": 2,
+        "pillar": {"stem": "戊", "branch": "午"},
+        "age_start": 14,
+        "age_end": 23,
+        "year_start": 2007,
+        "year_end": 2016
+      },
+      {
+        "index": 3,
+        "pillar": {"stem": "己", "branch": "未"},
+        "age_start": 24,
+        "age_end": 33,
+        "year_start": 2017,
+        "year_end": 2026
+      },
+      {
+        "index": 4,
+        "pillar": {"stem": "庚", "branch": "申"},
+        "age_start": 34,
+        "age_end": 43,
+        "year_start": 2027,
+        "year_end": 2036
+      }
+    ],
+    "current_luck_cycle_index": 3,
+    "notes": "四柱与大运均由外部排盘工具预先计算。本阶段不重新排盘、不重新起运。"
   },
   "question": "请基于四柱八字做全面分析，重点在事业、财运、关系、健康倾向和近年注意事项。",
   "notes": "客户希望输出谨慎、可执行、不要绝对化。"

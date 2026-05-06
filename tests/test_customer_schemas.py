@@ -19,6 +19,27 @@ def valid_input():
     }
 
 
+def valid_luck_cycles():
+    return [
+        {
+            "index": 1,
+            "pillar": {"stem": "丁", "branch": "巳"},
+            "age_start": 4,
+            "age_end": 13,
+            "year_start": 1997,
+            "year_end": 2006,
+        },
+        {
+            "index": 2,
+            "pillar": {"stem": "戊", "branch": "午"},
+            "age_start": 14,
+            "age_end": 23,
+            "year_start": 2007,
+            "year_end": 2016,
+        },
+    ]
+
+
 def valid_reading_payload():
     domain = {
         "summary": "中性判断",
@@ -53,6 +74,21 @@ def test_valid_structured_input_passes():
     data = valid_input()
     obj = CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
     assert obj.bazi.day_master_stem == "庚"
+
+
+def test_valid_input_without_luck_cycles_still_passes():
+    data = valid_input()
+    obj = CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+    assert obj.bazi.luck_cycles is None
+
+
+def test_valid_input_with_luck_cycles_passes():
+    data = valid_input()
+    data["bazi"]["luck_cycles"] = valid_luck_cycles()
+    data["bazi"]["current_luck_cycle_index"] = 2
+    obj = CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+    assert obj.bazi.current_luck_cycle_index == 2
+    assert len(obj.bazi.luck_cycles) == 2
 
 
 def test_invalid_stem_fails():
@@ -117,3 +153,78 @@ def test_health_absolute_dangerous_phrase_fails():
     payload["health"]["summary"] = "必定患癌症"
     with pytest.raises(ValidationError):
         CustomerReading.model_validate(payload) if hasattr(CustomerReading, "model_validate") else CustomerReading.parse_obj(payload)
+
+
+def test_invalid_luck_cycle_stem_fails():
+    data = valid_input()
+    cycles = valid_luck_cycles()
+    cycles[0]["pillar"]["stem"] = "A"
+    data["bazi"]["luck_cycles"] = cycles
+    with pytest.raises(ValidationError):
+        CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+
+
+def test_invalid_luck_cycle_branch_fails():
+    data = valid_input()
+    cycles = valid_luck_cycles()
+    cycles[0]["pillar"]["branch"] = "A"
+    data["bazi"]["luck_cycles"] = cycles
+    with pytest.raises(ValidationError):
+        CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+
+
+def test_duplicate_luck_cycle_index_fails():
+    data = valid_input()
+    cycles = valid_luck_cycles()
+    cycles[1]["index"] = 1
+    data["bazi"]["luck_cycles"] = cycles
+    with pytest.raises(ValidationError):
+        CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+
+
+def test_current_luck_cycle_index_missing_from_list_fails():
+    data = valid_input()
+    data["bazi"]["luck_cycles"] = valid_luck_cycles()
+    data["bazi"]["current_luck_cycle_index"] = 99
+    with pytest.raises(ValidationError):
+        CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+
+
+def test_current_luck_cycle_index_without_luck_cycles_fails():
+    data = valid_input()
+    data["bazi"]["current_luck_cycle_index"] = 1
+    with pytest.raises(ValidationError):
+        CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+
+
+def test_luck_cycle_age_end_less_than_age_start_fails():
+    data = valid_input()
+    cycles = valid_luck_cycles()
+    cycles[0]["age_start"] = 20
+    cycles[0]["age_end"] = 10
+    data["bazi"]["luck_cycles"] = cycles
+    with pytest.raises(ValidationError):
+        CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+
+
+def test_luck_cycle_year_end_less_than_year_start_fails():
+    data = valid_input()
+    cycles = valid_luck_cycles()
+    cycles[0]["year_start"] = 2020
+    cycles[0]["year_end"] = 2019
+    data["bazi"]["luck_cycles"] = cycles
+    with pytest.raises(ValidationError):
+        CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+
+
+def test_luck_cycle_with_no_complete_range_fails():
+    data = valid_input()
+    data["bazi"]["luck_cycles"] = [
+        {
+            "index": 1,
+            "pillar": {"stem": "丁", "branch": "巳"},
+            "age_start": 4
+        }
+    ]
+    with pytest.raises(ValidationError):
+        CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)

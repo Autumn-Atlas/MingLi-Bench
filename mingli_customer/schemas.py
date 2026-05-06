@@ -67,9 +67,63 @@ class BirthInfo(BaseModel):
     birth_time_precision: Optional[str] = None
 
 
+class LuckCycle(BaseModel):
+    index: int
+    pillar: StemBranch
+    age_start: Optional[int] = None
+    age_end: Optional[int] = None
+    year_start: Optional[int] = None
+    year_end: Optional[int] = None
+    notes: Optional[str] = None
+
+    if V2:
+        @field_validator("index")
+        @classmethod
+        def validate_index(cls, value: int) -> int:
+            if value < 1:
+                raise ValueError("luck cycle index must be >= 1")
+            return value
+
+        @model_validator(mode="after")
+        def validate_ranges(self) -> "LuckCycle":
+            has_age_pair = self.age_start is not None and self.age_end is not None
+            has_year_pair = self.year_start is not None and self.year_end is not None
+            if not has_age_pair and not has_year_pair:
+                raise ValueError("luck cycle must include age_start+age_end or year_start+year_end")
+            if has_age_pair and self.age_end < self.age_start:
+                raise ValueError("age_end must be >= age_start")
+            if has_year_pair and self.year_end < self.year_start:
+                raise ValueError("year_end must be >= year_start")
+            return self
+    else:
+        @validator("index")
+        def validate_index(cls, value: int) -> int:
+            if value < 1:
+                raise ValueError("luck cycle index must be >= 1")
+            return value
+
+        @root_validator
+        def validate_ranges(cls, values: Dict[str, Any]) -> Dict[str, Any]:
+            age_start = values.get("age_start")
+            age_end = values.get("age_end")
+            year_start = values.get("year_start")
+            year_end = values.get("year_end")
+            has_age_pair = age_start is not None and age_end is not None
+            has_year_pair = year_start is not None and year_end is not None
+            if not has_age_pair and not has_year_pair:
+                raise ValueError("luck cycle must include age_start+age_end or year_start+year_end")
+            if has_age_pair and age_end < age_start:
+                raise ValueError("age_end must be >= age_start")
+            if has_year_pair and year_end < year_start:
+                raise ValueError("year_end must be >= year_start")
+            return values
+
+
 class BaziInput(BaseModel):
     four_pillars: FourPillars
     day_master: str
+    luck_cycles: Optional[List[LuckCycle]] = None
+    current_luck_cycle_index: Optional[int] = None
     notes: Optional[str] = None
     day_master_stem: Optional[str] = None
 
@@ -95,6 +149,18 @@ class BaziInput(BaseModel):
         @model_validator(mode="after")
         def normalize_day_master_stem(self) -> "BaziInput":
             self.day_master_stem = self.day_master[0]
+            if self.current_luck_cycle_index is not None:
+                if not self.luck_cycles:
+                    raise ValueError("current_luck_cycle_index requires non-empty luck_cycles")
+                indexes = [cycle.index for cycle in self.luck_cycles]
+                if len(indexes) != len(set(indexes)):
+                    raise ValueError("luck_cycles contains duplicate index values")
+                if self.current_luck_cycle_index not in indexes:
+                    raise ValueError("current_luck_cycle_index must match one of luck_cycles.index")
+            elif self.luck_cycles:
+                indexes = [cycle.index for cycle in self.luck_cycles]
+                if len(indexes) != len(set(indexes)):
+                    raise ValueError("luck_cycles contains duplicate index values")
             return self
     else:
         @root_validator(pre=True)
@@ -118,6 +184,20 @@ class BaziInput(BaseModel):
             dm = values.get("day_master")
             if dm:
                 values["day_master_stem"] = dm[0]
+            current_idx = values.get("current_luck_cycle_index")
+            luck_cycles = values.get("luck_cycles") or []
+            if current_idx is not None:
+                if not luck_cycles:
+                    raise ValueError("current_luck_cycle_index requires non-empty luck_cycles")
+                indexes = [cycle.index if hasattr(cycle, "index") else cycle.get("index") for cycle in luck_cycles]
+                if len(indexes) != len(set(indexes)):
+                    raise ValueError("luck_cycles contains duplicate index values")
+                if current_idx not in indexes:
+                    raise ValueError("current_luck_cycle_index must match one of luck_cycles.index")
+            elif luck_cycles:
+                indexes = [cycle.index if hasattr(cycle, "index") else cycle.get("index") for cycle in luck_cycles]
+                if len(indexes) != len(set(indexes)):
+                    raise ValueError("luck_cycles contains duplicate index values")
             return values
 
 

@@ -12,39 +12,39 @@ OUTPUT_SCHEMA_EXAMPLE = {
     "summary": "string",
     "day_master_assessment": {
         "summary": "string",
-        "evidence": [{"point": "string", "source": "year|month|day|hour"}],
+        "evidence": [{"point": "string", "source": "year|month|day|hour|luck_cycle|current_luck_cycle|notes"}],
         "confidence_0_to_100": 0,
     },
     "structure_assessment": {
         "summary": "string",
-        "evidence": [{"point": "string", "source": "year|month|day|hour"}],
+        "evidence": [{"point": "string", "source": "year|month|day|hour|luck_cycle|current_luck_cycle|notes"}],
         "confidence_0_to_100": 0,
     },
     "career": {
         "summary": "string",
-        "evidence": [{"point": "string", "source": "year|month|day|hour"}],
+        "evidence": [{"point": "string", "source": "year|month|day|hour|luck_cycle|current_luck_cycle|notes"}],
         "confidence_0_to_100": 0,
     },
     "wealth": {
         "summary": "string",
-        "evidence": [{"point": "string", "source": "year|month|day|hour"}],
+        "evidence": [{"point": "string", "source": "year|month|day|hour|luck_cycle|current_luck_cycle|notes"}],
         "confidence_0_to_100": 0,
     },
     "relationship": {
         "summary": "string",
-        "evidence": [{"point": "string", "source": "year|month|day|hour"}],
+        "evidence": [{"point": "string", "source": "year|month|day|hour|luck_cycle|current_luck_cycle|notes"}],
         "confidence_0_to_100": 0,
     },
     "health": {
         "summary": "string",
-        "evidence": [{"point": "string", "source": "year|month|day|hour"}],
+        "evidence": [{"point": "string", "source": "year|month|day|hour|luck_cycle|current_luck_cycle|notes"}],
         "confidence_0_to_100": 0,
     },
     "timing": [
         {
             "period": "string",
             "signal": "string",
-            "evidence": [{"point": "string", "source": "year|month|day|hour"}],
+            "evidence": [{"point": "string", "source": "year|month|day|hour|luck_cycle|current_luck_cycle|notes"}],
             "advice": "string",
             "confidence_0_to_100": 0,
         }
@@ -77,9 +77,12 @@ def build_customer_prompt(customer_input: CustomerInput, question_override: str 
 3. 禁止医疗诊断、疾病确定性结论。
 4. 输出必须是严格 JSON，不要 Markdown，不要额外说明。
 5. 输出必须完全匹配给定 schema。
-6. 每个领域都必须给出 evidence，且 source 仅可引用 year/month/day/hour。
-7. 不得补造未提供信息（包括但不限于藏干、十神、大运、流年等）。
-8. 若缺少大运/流年，timing 必须明确“信息不足/仅限四柱静态判断”。
+6. 每个领域都必须给出 evidence，source 仅可引用 year/month/day/hour/luck_cycle/current_luck_cycle/notes。
+7. 不得补造未提供信息。若未提供大运，不得自行推算或补造大运；若已提供大运，只能基于提供的大运列表分析。不得补造流年、流月、藏干、十神。
+8. timing 规则：
+   - 若提供 current_luck_cycle_index，timing 必须引用 current_luck_cycle 作为证据之一；
+   - 若讨论前后运段，必须引用 luck_cycle；
+   - 若未提供 luck_cycles，必须明确“信息不足/仅限四柱静态判断”。
 
 客户问题：
 {question}

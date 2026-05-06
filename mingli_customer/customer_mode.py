@@ -55,6 +55,8 @@ def _build_input_summary(customer_input: CustomerInput, redact_pii: bool) -> Dic
         "day_master": customer_input.bazi.day_master,
         "day_master_stem": customer_input.bazi.day_master_stem,
         "four_pillars": _dump_model(customer_input.bazi.four_pillars),
+        "luck_cycles_count": len(customer_input.bazi.luck_cycles or []),
+        "current_luck_cycle_index": customer_input.bazi.current_luck_cycle_index,
         "question": customer_input.question,
     }
     if not redact_pii:

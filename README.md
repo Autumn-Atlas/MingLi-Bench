@@ -183,3 +183,35 @@ python customer_mode.py \
 ## Privacy
 
 By default raw model outputs are not saved. Use --include-raw to save raw runs.
+
+## Optional 大运 input
+
+This mode still does not calculate 大运. Provide precomputed `luck_cycles` from an external chart tool.
+If `luck_cycles` are omitted, timing output is limited to static Four Pillars reasoning.
+
+Example snippet:
+
+```json
+{
+  "bazi": {
+    "four_pillars": {
+      "year": {"stem": "癸", "branch": "酉"},
+      "month": {"stem": "丙", "branch": "辰"},
+      "day": {"stem": "庚", "branch": "申"},
+      "hour": {"stem": "丙", "branch": "子"}
+    },
+    "day_master": "庚金",
+    "luck_cycles": [
+      {
+        "index": 3,
+        "pillar": {"stem": "己", "branch": "未"},
+        "age_start": 24,
+        "age_end": 33,
+        "year_start": 2017,
+        "year_end": 2026
+      }
+    ],
+    "current_luck_cycle_index": 3
+  }
+}
+```
