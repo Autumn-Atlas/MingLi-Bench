@@ -167,3 +167,19 @@ Released under the [MIT License](./LICENSE).
 
 - Issues: [github.com/DestinyLinker/MingLi-Bench/issues](https://github.com/DestinyLinker/MingLi-Bench/issues)
 - Email: [help@destinylinker.com](mailto:help@destinylinker.com)
+
+# Customer Four Pillars Mode
+
+This mode assumes Four Pillars are already calculated. It does not calculate BaZi from birth time yet.
+
+## Example
+
+python customer_mode.py \
+  --model <MODEL_NAME> \
+  --platform <PROVIDER> \
+  --input customer_input.example.json \
+  --output output/customer_reading.json
+
+## Privacy
+
+By default raw model outputs are not saved. Use --include-raw to save raw runs.

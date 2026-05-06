@@ -1,0 +1,105 @@
+import pytest
+from pydantic import ValidationError
+
+from mingli_customer.schemas import CustomerInput, CustomerReading
+
+
+def valid_input():
+    return {
+        "birth_info": {"name": "示例客户", "gender": "男"},
+        "bazi": {
+            "four_pillars": {
+                "year": {"stem": "癸", "branch": "酉"},
+                "month": {"stem": "丙", "branch": "辰"},
+                "day": {"stem": "庚", "branch": "申"},
+                "hour": {"stem": "丙", "branch": "子"},
+            },
+            "day_master": "庚金",
+        },
+    }
+
+
+def valid_reading_payload():
+    domain = {
+        "summary": "中性判断",
+        "evidence": [{"point": "日主庚", "source": "day"}],
+        "confidence_0_to_100": 60,
+    }
+    return {
+        "summary": "总体平衡",
+        "day_master_assessment": domain,
+        "structure_assessment": domain,
+        "career": domain,
+        "wealth": domain,
+        "relationship": domain,
+        "health": domain,
+        "timing": [
+            {
+                "period": "未来1-2年",
+                "signal": "信息不足",
+                "evidence": [{"point": "仅有四柱", "source": "month"}],
+                "advice": "保守规划",
+                "confidence_0_to_100": 40,
+            }
+        ],
+        "risks": [{"risk": "决策摇摆", "why": "信息不足", "mitigation": "分阶段执行"}],
+        "actions": [{"action": "做季度复盘", "reason": "提升稳定性", "time_horizon": "3个月"}],
+        "uncertainty": ["缺少大运流年"],
+        "confidence": {"overall_0_to_100": 55},
+    }
+
+
+def test_valid_structured_input_passes():
+    data = valid_input()
+    obj = CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+    assert obj.bazi.day_master_stem == "庚"
+
+
+def test_invalid_stem_fails():
+    data = valid_input()
+    data["bazi"]["four_pillars"]["year"]["stem"] = "A"
+    with pytest.raises(ValidationError):
+        CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+
+
+def test_invalid_branch_fails():
+    data = valid_input()
+    data["bazi"]["four_pillars"]["year"]["branch"] = "A"
+    with pytest.raises(ValidationError):
+        CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+
+
+def test_old_flat_four_pillars_fails_with_message():
+    data = valid_input()
+    data["bazi"]["four_pillars"] = "癸酉 丙辰 庚申 丙子"
+    with pytest.raises(ValidationError) as exc:
+        CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+    assert "four_pillars must be structured as year/month/day/hour objects, not a flat string." in str(exc.value)
+
+
+def test_day_master_gengjin_passes():
+    data = valid_input()
+    data["bazi"]["day_master"] = "庚金"
+    obj = CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+    assert obj.bazi.day_master_stem == "庚"
+
+
+def test_day_master_geng_passes():
+    data = valid_input()
+    data["bazi"]["day_master"] = "庚"
+    obj = CustomerInput.model_validate(data) if hasattr(CustomerInput, "model_validate") else CustomerInput.parse_obj(data)
+    assert obj.bazi.day_master_stem == "庚"
+
+
+def test_llm_output_empty_evidence_fails():
+    payload = valid_reading_payload()
+    payload["career"]["evidence"] = []
+    with pytest.raises(ValidationError):
+        CustomerReading.model_validate(payload) if hasattr(CustomerReading, "model_validate") else CustomerReading.parse_obj(payload)
+
+
+def test_health_absolute_dangerous_phrase_fails():
+    payload = valid_reading_payload()
+    payload["health"]["summary"] = "必定患癌症"
+    with pytest.raises(ValidationError):
+        CustomerReading.model_validate(payload) if hasattr(CustomerReading, "model_validate") else CustomerReading.parse_obj(payload)
