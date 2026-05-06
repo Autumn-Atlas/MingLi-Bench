@@ -1,0 +1,25 @@
+{
+  "birth_info": {
+    "name": "示例客户",
+    "gender": "男",
+    "solar_datetime": "1993-04-08 23:34",
+    "timezone": "Asia/Singapore",
+    "location": "Singapore"
+  },
+  "bazi": {
+    "four_pillars": "癸酉 丙辰 庚申 丙子",
+    "day_master": "庚金",
+    "notes": "这里可放你已计算好的八字结构化字段"
+  },
+  "ziwei": {
+    "five_elements_class": "土五局",
+    "zodiac": "鸡",
+    "palaces": {
+      "命宫": "太阳 文曲",
+      "兄弟": "武曲 七杀 天魁 火星",
+      "夫妻": "天同 天梁"
+    },
+    "notes": "这里可放你已计算好的紫微结构化字段"
+  },
+  "notes": "可填客户背景、关注问题、历史事件等辅助信息"
+}
